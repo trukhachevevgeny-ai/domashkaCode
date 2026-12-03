@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лаборатория кодов дома</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one calm reading column; each task is a numbered block, the checker is a small instrument panel. */
+:root {
+  --bg: #f4f7f6;
+  --surface: #ffffff;
+  --ink: #14232b;
+  --muted: #52646c;
+  --line: #d5e0dd;
+  --accent: #0b6e69;
+  --accent-soft: #dcefec;
+  --good: #1b7a46;
+  --good-soft: #def2e5;
+  --bad: #b3372b;
+  --bad-soft: #fae3df;
+  --font-body: "Onest", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1a1d;
+    --surface: #152428;
+    --ink: #e5eeee;
+    --muted: #9db1b5;
+    --line: #28393d;
+    --accent: #4fc3b9;
+    --accent-soft: #17383a;
+    --good: #5fd08c;
+    --good-soft: #17352390;
+    --bad: #ff8d7f;
+    --bad-soft: #43201d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1a1d;
+  --surface: #152428;
+  --ink: #e5eeee;
+  --muted: #9db1b5;
+  --line: #28393d;
+  --accent: #4fc3b9;
+  --accent-soft: #17383a;
+  --good: #5fd08c;
+  --good-soft: #17352390;
+  --bad: #ff8d7f;
+  --bad-soft: #43201d;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.55;
+}
+.wrap { max-width: 780px; margin: 0 auto; padding: 32px 18px 64px; display: flex; flex-direction: column; gap: 28px; }
+
+h1, h2, h3 { text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: clamp(30px, 6vw, 44px); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 22px; font-weight: 700; }
+h3 { font-size: 17px; font-weight: 600; }
+p { margin: 0; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+.bits {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.92em;
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 1px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+/* Header */
+.head { display: flex; flex-direction: column; gap: 14px; padding-top: 8px; }
+.eyebrow { font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.04em; color: var(--accent); font-weight: 500; }
+.lead { color: var(--muted); max-width: 60ch; font-size: 18px; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.meta span { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: 14px; font-weight: 500; }
+
+/* Cards */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+
+/* Memo */
+.memo ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 460px; font-size: 15px; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; text-transform: none; }
+tr:last-child td { border-bottom: 0; }
+td.mono { font-family: var(--font-mono); font-weight: 500; }
+.tag { font-size: 13px; font-weight: 600; padding: 2px 9px; border-radius: 999px; white-space: nowrap; display: inline-block; }
+.tag.good { background: var(--good-soft); color: var(--good); }
+.tag.bad { background: var(--bad-soft); color: var(--bad); }
+.tag.neutral { background: var(--accent-soft); color: var(--accent); }
+
+/* Tasks */
+.task { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 16px; align-items: start; }
+.num {
+  width: 52px; height: 52px; border-radius: 12px; background: var(--accent); color: var(--bg);
+  display: grid; place-items: center; font-family: var(--font-mono); font-weight: 700; font-size: 24px;
+}
+.task.bonus .num { background: transparent; color: var(--accent); border: 2px dashed var(--accent); }
+.task-body { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.task-body ol, .task-body ul { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.sketch td, .sketch th { border: 1px dashed var(--line); text-align: center; min-width: 54px; }
+.sketch td.label { text-align: left; font-weight: 500; white-space: nowrap; }
+.sketch td.blank { height: 38px; }
+.note { color: var(--muted); font-size: 15px; }
+.starter { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 15px; }
+.starter b { font-weight: 600; }
+
+/* Checker */
+.checker { gap: 18px; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn {
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field label { font-size: 14px; font-weight: 600; color: var(--muted); }
+.field input {
+  font-family: var(--font-mono); font-size: 18px; font-weight: 700; letter-spacing: 0.05em;
+  width: 100%; min-width: 0; padding: 9px 12px; border-radius: 8px; border: 1.5px solid var(--line);
+  background: var(--bg); color: var(--ink);
+}
+.field input:focus-visible { border-color: var(--accent); outline-offset: 1px; }
+.fields2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.field input.wide { letter-spacing: 0.03em; font-size: 16px; }
+.loaded { font-size: 14px; color: var(--accent); font-weight: 500; min-height: 1.4em; }
+.out { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--line); padding-top: 16px; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { padding: 6px 12px; border-radius: 8px; font-size: 15px; font-weight: 600; }
+.pill.good { background: var(--good-soft); color: var(--good); }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.neutral { background: var(--accent-soft); color: var(--accent); }
+.out p.msg { font-size: 15px; }
+.out .err { color: var(--bad); font-weight: 500; }
+.result-line { font-family: var(--font-mono); font-size: 15px; font-weight: 500; word-break: break-all; }
+.decodes { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.lens { display: flex; flex-wrap: wrap; gap: 8px; }
+.lens div { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: 14px; display: flex; gap: 8px; align-items: baseline; }
+.lens b { font-family: var(--font-mono); font-size: 16px; }
+
+/* Checklist */
+.checks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.checks label { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.checks input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--accent); flex: none; }
+
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .card { padding: 16px; }
+  .task { grid-template-columns: 1fr; gap: 10px; }
+  .num { width: 42px; height: 42px; font-size: 20px; border-radius: 10px; }
+  .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fields2 { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<header class="head">
+  <div class="eyebrow">ИНФОРМАТИКА · 7 КЛАСС · ДОМАШНЕЕ ЗАДАНИЕ</div>
+  <h1>Лаборатория кодов: дома</h1>
+  <p class="lead">На уроке ты определял тип кода и расшифровывал сообщения. Дома сделай то же самое, но с кодами, которые придумаешь сам. Решения записывай в тетрадь.</p>
+  <div class="meta"><span>2 задания</span><span>★ бонус</span><span>около 20 минут</span></div>
+</header>
+
+<section class="card memo" aria-labelledby="memo-h">
+  <h2 id="memo-h">Вспомни с урока</h2>
+  <ul>
+    <li><b>Равномерный код:</b> все комбинации одной длины. <b>Неравномерный:</b> длины разные.</li>
+    <li>Тип кода определяет длина комбинаций, а не число нулей и единиц.</li>
+    <li>Неравномерный код декодируется однозначно, если <b>ни одна комбинация не является началом другой</b>.</li>
+  </ul>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th>Система</th><th>А</th><th>Б</th><th>В</th><th>Г</th><th>Тип</th><th>Декодирование</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td class="mono">00</td><td class="mono">01</td><td class="mono">10</td><td class="mono">11</td><td>равномерный</td><td><span class="tag good">однозначное</span></td></tr>
+        <tr><td>2</td><td class="mono">0</td><td class="mono">10</td><td class="mono">110</td><td class="mono">111</td><td>неравномерный</td><td><span class="tag good">однозначное</span></td></tr>
+        <tr><td>5</td><td class="mono">0</td><td class="mono">1</td><td class="mono">00</td><td class="mono">01</td><td>неравномерный</td><td><span class="tag bad">неоднозначное</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">В системе 5 код <span class="bits">0</span> является началом кодов <span class="bits">00</span> и <span class="bits">01</span>. Поэтому строку <span class="bits">001</span> можно прочитать тремя способами: ААБ, ВБ или АГ.</p>
+</section>
+
+<section class="task" aria-labelledby="t1-h">
+  <div class="num" aria-hidden="true">1</div>
+  <div class="task-body">
+    <h2 id="t1-h">Равномерные и неравномерные коды</h2>
+    <p>Приведи <b>по два примера</b> равномерного и неравномерного кодирования. Закодируй символы А, Б, В, Г двоичными кодами.</p>
+    <ol>
+      <li>Для каждого примера придумай четыре разных кода из нулей и единиц.</li>
+      <li>Два равномерных кода должны отличаться длиной комбинаций, например 2 бита и 3 бита.</li>
+      <li>Неравномерные коды придумай свои, не копируй их с урока.</li>
+      <li>Запиши длины всех кодов и определи тип.</li>
+    </ol>
+    <p class="note">Начерти в тетради такую таблицу и заполни её:</p>
+    <div class="table-scroll">
+      <table class="sketch">
+        <thead><tr><th>Пример</th><th>А</th><th>Б</th><th>В</th><th>Г</th><th>Длины кодов</th><th>Тип</th></tr></thead>
+        <tbody>
+          <tr><td class="label">Равномерный 1</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+          <tr><td class="label">Равномерный 2</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+          <tr><td class="label">Неравномерный 1</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+          <tr><td class="label">Неравномерный 2</td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Проверь свои коды в <a href="#checker">проверялке</a> ниже: она покажет длины и тип.</p>
+  </div>
+</section>
+
+<section class="task" aria-labelledby="t2-h">
+  <div class="num" aria-hidden="true">2</div>
+  <div class="task-body">
+    <h2 id="t2-h">Свой код для четырёх символов</h2>
+    <p>Придумай двоичный код для символов А, Б, В, Г и объясни, почему сообщение можно декодировать однозначно.</p>
+    <ol>
+      <li>Запиши коды А, Б, В, Г. Они могут быть любой длины.</li>
+      <li>Проверь, что ни одна комбинация не является началом другой. Сравни каждый код с каждым.</li>
+      <li>Закодируй слово <b>ГАБВ</b> своим кодом. Запиши результат в одну строку без пробелов.</li>
+      <li>Расшифруй эту строку, читая слева направо, пока не получится код символа. Должно получиться ГАБВ.</li>
+      <li>Объясни в 2–3 предложениях, почему твой код декодируется однозначно.</li>
+    </ol>
+    <div class="starter"><b>Если не знаешь, с чего начать объяснение:</b> «В моём коде ни одна комбинация не…, поэтому, когда я читаю строку слева направо, …»</div>
+    <p class="note">Подсказка: короткие комбинации удобно отдать символам, которых в сообщении больше. Но проверяй условие про начало комбинации.</p>
+  </div>
+</section>
+
+<section class="card checker" id="checker" aria-labelledby="chk-h">
+  <h2 id="chk-h">Проверялка кода</h2>
+  <p class="note">Впиши коды из задания 1 или 2. Здесь можно проверить тип кода, условие про начало комбинации, а также закодировать слово и расшифровать строку.</p>
+  <div class="presets" role="group" aria-label="Примеры с урока">
+    <span class="note">Примеры с урока:</span>
+    <button type="button" class="btn" data-preset="00,01,10,11" data-msg="0010110001">Система 1</button>
+    <button type="button" class="btn" data-preset="0,10,110,111" data-msg="0110100111">Система 2</button>
+    <button type="button" class="btn" data-preset="0,1,00,01" data-msg="001">Система 5</button>
+    <button type="button" class="btn" id="clear">Очистить</button>
+  </div>
+  <div class="fields">
+    <div class="field"><label for="c0">Код А</label><input id="c0" inputmode="numeric" autocomplete="off" maxlength="12" value="0"></div>
+    <div class="field"><label for="c1">Код Б</label><input id="c1" inputmode="numeric" autocomplete="off" maxlength="12" value="1"></div>
+    <div class="field"><label for="c2">Код В</label><input id="c2" inputmode="numeric" autocomplete="off" maxlength="12" value="00"></div>
+    <div class="field"><label for="c3">Код Г</label><input id="c3" inputmode="numeric" autocomplete="off" maxlength="12" value="01"></div>
+  </div>
+  <div class="fields2">
+    <div class="field"><label for="word">Слово из букв А, Б, В, Г (закодировать)</label><input id="word" class="wide" autocomplete="off" maxlength="30" placeholder="например, ГАБВ"></div>
+    <div class="field"><label for="msg">Строка из 0 и 1 (расшифровать)</label><input id="msg" class="wide" inputmode="numeric" autocomplete="off" maxlength="60" value="001"></div>
+  </div>
+  <div class="loaded" id="loaded" aria-live="polite">Загружен пример с урока: система 5. Замени его своим кодом.</div>
+  <div class="out" id="out" aria-live="polite"></div>
+</section>
+
+<section class="task bonus" aria-labelledby="t3-h">
+  <div class="num" aria-hidden="true">★</div>
+  <div class="task-body">
+    <h2 id="t3-h">Бонус для смелых</h2>
+    <ol>
+      <li>Какая наименьшая длина нужна, чтобы равномерным кодом закодировать <b>6</b> символов? Объясни, почему меньше нельзя.</li>
+      <li>Код: А — <span class="bits">0</span>, Б — <span class="bits">01</span>, В — <span class="bits">011</span>, Г — <span class="bits">1</span>. Найди <b>все</b> способы расшифровать строку <span class="bits">011</span>. Сначала реши сам, потом проверь в проверялке.</li>
+      <li>Приведи один пример равномерного и один неравномерного кодирования из жизни (не только из нулей и единиц).</li>
+    </ol>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="fin-h">
+  <h2 id="fin-h">Перед сдачей проверь</h2>
+  <ul class="checks">
+    <li><label><input type="checkbox"> В задании 1 четыре примера: два равномерных и два неравномерных.</label></li>
+    <li><label><input type="checkbox"> У каждого примера записаны длины кодов и тип.</label></li>
+    <li><label><input type="checkbox"> В задании 2 ни одна комбинация не является началом другой.</label></li>
+    <li><label><input type="checkbox"> Слово ГАБВ закодировано и расшифровано обратно.</label></li>
+    <li><label><input type="checkbox"> Объяснение занимает 2–3 предложения и отвечает на вопрос «почему».</label></li>
+  </ul>
+  <p class="note">Срок сдачи назовёт учитель.</p>
+</section>
+
+</main>
+
+<script>
+(function () {
+  var L = ["А", "Б", "В", "Г"];
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function clean(s) { return s.replace(/\s+/g, ""); }
+  function plural(n, a, b, c) { var m = n % 10, h = n % 100; if (h > 10 && h < 20) return c; if (m === 1) return a; if (m >= 2 && m <= 4) return b; return c; }
+
+  function decodings(s, codes, limit) {
+    var n = s.length, memo = {};
+    function cnt(p) {
+      if (p === n) return 1;
+      if (memo[p] !== undefined) return memo[p];
+      var t = 0;
+      for (var i = 0; i < 4; i++) if (s.startsWith(codes[i], p)) t += cnt(p + codes[i].length);
+      memo[p] = t; return t;
+    }
+    var total = cnt(0), list = [];
+    function walk(p, letters, parts) {
+      if (list.length >= limit) return;
+      if (p === n) { list.push({ letters: letters, parts: parts }); return; }
+      for (var i = 0; i < 4; i++) {
+        var c = codes[i];
+        if (s.startsWith(c, p) && cnt(p + c.length) > 0) walk(p + c.length, letters.concat(L[i]), parts.concat(c));
+      }
+    }
+    if (total > 0) walk(0, [], []);
+    return { total: total, list: list };
+  }
+
+  function render() {
+    var out = $("out"), html = "";
+    var codes = L.map(function (_, i) { return clean($("c" + i).value); });
+
+    var problem = null;
+    for (var i = 0; i < 4; i++) {
+      if (codes[i] === "") { problem = "Впиши код для символа " + L[i] + "."; break; }
+      if (/[^01]/.test(codes[i])) { problem = "В коде символа " + L[i] + " должны быть только 0 и 1."; break; }
+    }
+    if (!problem) {
+      for (var a = 0; a < 4 && !problem; a++) for (var b = a + 1; b < 4; b++)
+        if (codes[a] === codes[b]) { problem = "У символов " + L[a] + " и " + L[b] + " одинаковый код. Коды должны быть разными."; break; }
+    }
+    if (problem) { out.innerHTML = '<p class="msg err">' + esc(problem) + "</p>"; return; }
+
+    var lens = codes.map(function (c) { return c.length; });
+    var uniform = lens.every(function (l) { return l === lens[0]; });
+    var pairs = [];
+    for (var x = 0; x < 4; x++) for (var y = 0; y < 4; y++)
+      if (x !== y && codes[y].startsWith(codes[x])) pairs.push([x, y]);
+    var prefixFree = pairs.length === 0;
+
+    html += '<div class="lens">' + L.map(function (l, i) { return "<div>" + l + ' <b>' + esc(codes[i]) + "</b> " + lens[i] + " " + plural(lens[i], "бит", "бита", "бит") + "</div>"; }).join("") + "</div>";
+
+    html += '<div class="pills">';
+    html += '<span class="pill neutral">' + (uniform ? "Равномерный код" : "Неравномерный код") + "</span>";
+    html += '<span class="pill ' + (prefixFree ? "good" : "bad") + '">' + (prefixFree ? "Ни одна комбинация не является началом другой" : "Есть комбинация, которая является началом другой") + "</span>";
+    html += "</div>";
+
+    if (!prefixFree) {
+      var shown = pairs.slice(0, 4).map(function (p) { return "код " + L[p[0]] + " (" + codes[p[0]] + ") является началом кода " + L[p[1]] + " (" + codes[p[1]] + ")"; });
+      html += '<p class="msg">' + esc(shown.join("; ")) + ". Однозначное декодирование не гарантируется.</p>";
+    } else {
+      html += '<p class="msg">Условие выполнено, поэтому любую строку из таких кодов можно расшифровать единственным способом.</p>';
+    }
+    if (uniform && lens[0] > 2) {
+      html += '<p class="msg">Для четырёх символов хватило бы кода длиной 2 бита.</p>';
+    }
+
+    var word = clean($("word").value).toUpperCase();
+    if (word) {
+      var enc = "", bad = null;
+      for (var k = 0; k < word.length; k++) {
+        var idx = L.indexOf(word.charAt(k));
+        if (idx < 0) { bad = word.charAt(k); break; }
+        enc += codes[idx];
+      }
+      if (bad !== null) html += '<p class="msg err">В слове есть буква «' + esc(bad) + "», для неё нет кода. Используй только А, Б, В, Г.</p>";
+      else html += '<div><h3>Слово ' + esc(word) + ' в этом коде</h3><p class="result-line">' + esc(enc) + "</p></div>";
+    }
+
+    var msg = clean($("msg").value);
+    if (msg) {
+      if (/[^01]/.test(msg)) html += '<p class="msg err">В строке для расшифровки должны быть только 0 и 1.</p>';
+      else {
+        var d = decodings(msg, codes, 5);
+        html += "<div><h3>Расшифровка строки</h3>";
+        if (d.total === 0) {
+          html += '<p class="msg">Эту строку нельзя расшифровать таким кодом. Проверь строку и коды.</p>';
+        } else {
+          var label = d.total === 1 ? "Один способ: расшифровка однозначная." : d.total + " " + plural(d.total, "способ", "способа", "способов") + " прочитать строку: расшифровка неоднозначная.";
+          if (d.total > d.list.length) label += " Показаны первые " + d.list.length + ".";
+          html += '<p class="msg">' + esc(label) + "</p>";
+          html += '<ul class="decodes">' + d.list.map(function (r) {
+            return '<li><span class="result-line">' + esc(r.letters.join(" ")) + "</span> &nbsp;<span class=\"note\">" + esc(r.parts.join(" | ")) + "</span></li>";
+          }).join("") + "</ul>";
+        }
+        html += "</div>";
+      }
+    }
+    out.innerHTML = html;
+  }
+
+  function setPreset(codeStr, msg, name) {
+    var c = codeStr.split(",");
+    for (var i = 0; i < 4; i++) $("c" + i).value = c[i] || "";
+    $("msg").value = msg || "";
+    $("word").value = "";
+    $("loaded").textContent = name ? "Загружен пример с урока: " + name + "." : "";
+    render();
+  }
+
+  document.querySelectorAll("[data-preset]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      setPreset(b.getAttribute("data-preset"), b.getAttribute("data-msg"), b.textContent.toLowerCase());
+    });
+  });
+  $("clear").addEventListener("click", function () { setPreset(",,,", "", ""); $("c0").focus(); });
+  ["c0", "c1", "c2", "c3", "word", "msg"].forEach(function (id) {
+    $(id).addEventListener("input", function () { $("loaded").textContent = ""; render(); });
+  });
+  render();
+})();
+</script>
+</body>
+</html>
